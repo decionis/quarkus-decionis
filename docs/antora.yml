@@ -1,0 +1,5 @@
+name: quarkus-decionis
+title: Decionis
+version: dev
+nav:
+  - modules/ROOT/nav.adoc

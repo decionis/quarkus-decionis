@@ -1,0 +1,18 @@
+name: "Decionis"
+description: "Signing authority for AI agents: @DecionisGate asks Decionis or a local AgentSafe authority before a method runs, ALLOW, ESCALATE or BLOCK, and the method runs only on ALLOW."
+metadata:
+  keywords:
+    - "decionis"
+    - "ai-agents"
+    - "agent-authorization"
+    - "signing-authority"
+    - "human-in-the-loop"
+    - "approval"
+    - "policy"
+    - "agentsafe"
+  guide: "https://docs.quarkiverse.io/quarkus-decionis/dev/"
+  categories:
+    - "security"
+  status: "experimental"
+  config:
+    - "quarkus.decionis."

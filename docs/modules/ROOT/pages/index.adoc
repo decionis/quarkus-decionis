@@ -1,0 +1,99 @@
+= Decionis
+
+include::./includes/attributes.adoc[]
+
+Give your AI agents signing authority, the way you give it to your people. Put `@DecionisGate` on
+a CDI bean method an agent calls. Before the method runs, Decionis, or an AgentSafe authority you
+run yourself, decides whether it may:
+
+[cols="1,3"]
+|===
+|Answer |What happens
+
+|allowed (`ALLOW`)
+|The method runs once. `DecionisDecisionContext.current()` holds the decision inside it.
+
+|paused for approval (`ESCALATE`)
+|The method does not run. `DecionisBlockedException` carries the decision, so you can tell the
+agent it is waiting for a person.
+
+|refused (`BLOCK`)
+|The method does not run. `DecionisBlockedException` carries the decision.
+
+|no answer
+|The method does not run. `DecionisException`. The gate fails closed.
+|===
+
+== Installation
+
+[source,xml,subs=attributes+]
+----
+<dependency>
+    <groupId>io.quarkiverse.decionis</groupId>
+    <artifactId>quarkus-decionis</artifactId>
+    <version>{project-version}</version>
+</dependency>
+----
+
+== Usage
+
+[source,java]
+----
+@ApplicationScoped
+public class LoanDesk {
+    @DecionisGate(action = "disburse_loan")
+    public Disbursement disburse(LoanRequest request) {
+        // Runs only within the authority your policy gives the agent.
+    }
+}
+----
+
+Set `onBlock = DecionisBlockMode.RETURN_NULL` to return `null` instead of throwing.
+
+=== Hosted Decionis
+
+[source,properties]
+----
+quarkus.decionis.api-key=${DECIONIS_API_KEY}
+quarkus.decionis.tenant-id=6f1d2c4e-0a8b-4c3d-9e7f-1a2b3c4d5e6f
+----
+
+=== A local AgentSafe authority
+
+Your own signed policy, with no Decionis account, and nothing leaves your network:
+
+[source,properties]
+----
+quarkus.decionis.authority=local
+quarkus.decionis.local.url=http://127.0.0.1:8787
+quarkus.decionis.local.api-key-file=/run/secrets/agentsafe-authority-key
+quarkus.decionis.tenant-id=6f1d2c4e-0a8b-4c3d-9e7f-1a2b3c4d5e6f
+----
+
+The local address is https, or plain http on loopback only. In local mode a gated call takes a
+single-use grant for the exact intent, claims it once, runs the method and records a receipt.
+
+== Configuration
+
+[cols="2,1,3"]
+|===
+|Property |Default |Meaning
+
+|`quarkus.decionis.authority` |`hosted` |`hosted` or `local`. Any other value refuses every gated call.
+|`quarkus.decionis.api-key` | |The Decionis API key.
+|`quarkus.decionis.base-url` |`https://api.decionis.com` |The hosted address.
+|`quarkus.decionis.tenant-id` | |The tenant (a UUID), unless the annotation names one.
+|`quarkus.decionis.policy-refs` | |Policy references sent with every gated action.
+|`quarkus.decionis.actor-id` |`quarkus-application` |The actor the actions are recorded under.
+|`quarkus.decionis.shadow-mode` |`false` |Ask on every gated action but run them all.
+|`quarkus.decionis.enforcement-mode` |`enforce` |The enforcement mode sent with each request.
+|`quarkus.decionis.timeout` |`10S` |How long one call to the authority may take.
+|`quarkus.decionis.max-retries` |`2` |Retries after a failed call.
+|`quarkus.decionis.retry-backoff` |`250MS` |The wait before the first retry.
+|`quarkus.decionis.local.url` | |The local AgentSafe authority's address.
+|`quarkus.decionis.local.api-key-file` | |A file holding the local authority's key. Wins over `api-key`.
+|===
+
+Until an authority is set, the application starts and every gated call is refused with a message
+naming the missing setting. To use your own `DecionisClient` or `ExecutionAuthorityClient`,
+produce one; the extension's beans step aside.

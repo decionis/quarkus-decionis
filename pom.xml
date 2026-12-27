@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <!-- Laid out as a Quarkiverse repository (quarkiverse/quarkus-decionis): this directory moves
+       there once the repository is created, and Quarkiverse releases it to Maven Central. -->
+  <parent>
+    <groupId>io.quarkiverse</groupId>
+    <artifactId>quarkiverse-parent</artifactId>
+    <version>26</version>
+  </parent>
+
+  <groupId>io.quarkiverse.decionis</groupId>
+  <artifactId>quarkus-decionis-parent</artifactId>
+  <version>999-SNAPSHOT</version>
+  <packaging>pom</packaging>
+  <name>Quarkus Decionis - Parent</name>
+  <description>Signing authority for AI agents in Quarkus.</description>
+
+  <modules>
+    <module>runtime</module>
+    <module>deployment</module>
+  </modules>
+
+  <licenses>
+    <license>
+      <name>Apache License, Version 2.0</name>
+      <url>https://www.apache.org/licenses/LICENSE-2.0.txt</url>
+    </license>
+  </licenses>
+
+  <scm>
+    <connection>scm:git:git@github.com:quarkiverse/quarkus-decionis.git</connection>
+    <developerConnection>scm:git:git@github.com:quarkiverse/quarkus-decionis.git</developerConnection>
+    <url>https://github.com/quarkiverse/quarkus-decionis</url>
+  </scm>
+
+  <properties>
+    <maven.compiler.release>21</maven.compiler.release>
+    <quarkus.version>4.0.2</quarkus.version>
+    <decionis-java.version>0.4.0</decionis-java.version>
+  </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>io.quarkus</groupId>
+        <artifactId>quarkus-bom</artifactId>
+        <version>${quarkus.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>com.decionis</groupId>
+        <artifactId>decionis-java</artifactId>
+        <version>${decionis-java.version}</version>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+</project>
