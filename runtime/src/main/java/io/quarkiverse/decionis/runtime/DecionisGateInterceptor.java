@@ -1,6 +1,7 @@
 package io.quarkiverse.decionis.runtime;
 
 import java.lang.reflect.Method;
+import java.util.Optional;
 
 import jakarta.annotation.Priority;
 import jakarta.inject.Inject;
@@ -13,7 +14,13 @@ import com.decionis.DecionisClient;
 import com.decionis.DecionisExecutionResult;
 import com.decionis.DecisionRequest;
 
-/** Asks before a {@link DecionisGate} method runs, and runs it at most once on the answer. */
+import io.quarkus.arc.Arc;
+import io.quarkus.security.identity.SecurityIdentity;
+
+/**
+ * Asks before a {@link DecionisGate} method runs, and runs it at most once on the answer. It comes
+ * after the Quarkus Security interceptors, so a caller they refuse never reaches the authority.
+ */
 @DecionisGate(action = "")
 @Interceptor
 @Priority(Interceptor.Priority.PLATFORM_BEFORE + 300)
@@ -25,11 +32,16 @@ public class DecionisGateInterceptor {
     @Inject
     jakarta.enterprise.inject.Instance<DecionisClient> client;
 
+    // Resolvable only when the application has a Quarkus security extension.
+    @Inject
+    jakarta.enterprise.inject.Instance<SecurityIdentity> identity;
+
     @AroundInvoke
     Object gate(InvocationContext context) throws Exception {
         Method method = context.getMethod();
         DecionisGate gate = binding(method);
-        DecisionRequest request = DecionisRequests.fromInvocation(config, method, context.getParameters(), gate);
+        DecisionRequest request = DecionisRequests.fromInvocation(config, method, context.getParameters(), gate,
+                caller());
         try {
             DecionisExecutionResult<Object> execution = client.get().enforce(request, gate.shadow(), decision -> {
                 DecionisDecisionContext.set(decision);
@@ -50,6 +62,24 @@ public class DecionisGateInterceptor {
         } catch (ProceedingFailure ex) {
             throw ex.getCause();
         }
+    }
+
+    /** The authenticated caller's name, or empty when there is none to name. */
+    private Optional<String> caller() {
+        if (!config.actorFromIdentity() || !identity.isResolvable()
+                || !Arc.container().requestContext().isActive()) {
+            return Optional.empty();
+        }
+        SecurityIdentity current = identity.get();
+        if (current.isAnonymous()) {
+            return Optional.empty();
+        }
+        String name = current.getPrincipal().getName();
+        if (name == null || name.isBlank()) {
+            throw new IllegalStateException(
+                    "The authenticated caller has no principal name, so @DecionisGate cannot say who asks");
+        }
+        return Optional.of(name);
     }
 
     private static DecionisGate binding(Method method) {

@@ -25,7 +25,8 @@ your network. It can also be the hosted Decionis service. Both go through the sa
 @ApplicationScoped
 public class LoanDesk {
     @DecionisGate(action = "disburse_loan")
-    public Disbursement disburse(LoanRequest request) {
+    public Disbursement disburse(@DecionisArgument("loan_id") String loanId,
+            @DecionisArgument("amount") BigDecimal amount, String note) {
         // Runs only within the authority your policy gives the agent.
     }
 }
@@ -39,6 +40,12 @@ quarkus.decionis.local.api-key-file=/run/secrets/agentsafe-authority-key
 quarkus.decionis.tenant-id=6f1d2c4e-0a8b-4c3d-9e7f-1a2b3c4d5e6f
 ```
 
+The policy sees the action, the caller and the arguments marked `@DecionisArgument`: here the loan
+and the amount, never the note. The caller is the authenticated `SecurityIdentity` when the
+application uses Quarkus Security, and the application's own `quarkus.decionis.actor-id` otherwise.
+The gate runs after `@RolesAllowed` and `@PermissionsAllowed`, so a caller they refuse never
+reaches the authority.
+
 The full guide, with every property, is in [`docs/modules/ROOT/pages/index.adoc`](docs/modules/ROOT/pages/index.adoc).
 
 ## Status
@@ -51,7 +58,7 @@ experimental until native mode is tested.
   clients, on [`com.decionis:decionis-java`](https://central.sonatype.com/artifact/com.decionis/decionis-java)
   (MIT, Maven Central).
 - `deployment/`: the build steps, and tests that start a Quarkus application: an allowed call
-  runs once, a refusal never runs, no answer fails closed, and an unconfigured application starts
+  runs once, a refusal never runs, the policy decides on a marked argument, the caller is the actor, no answer fails closed, and an unconfigured application starts
   and refuses gated calls with a message naming the missing property.
 - `docs/`: the Antora guide.
 

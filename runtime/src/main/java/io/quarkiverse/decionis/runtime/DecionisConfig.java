@@ -33,9 +33,19 @@ public interface DecionisConfig {
     /** Policy references sent with every gated action. */
     Optional<List<String>> policyRefs();
 
-    /** The actor id the gated actions are recorded under. */
+    /**
+     * This application's id. It is the actor when there is no authenticated caller, and is always sent
+     * as {@code application} in the context.
+     */
     @WithDefault("quarkus-application")
     String actorId();
+
+    /**
+     * Name the authenticated caller's principal, from {@code SecurityIdentity}, as the actor. Set it to
+     * {@code false} to keep principal names in the application.
+     */
+    @WithDefault("true")
+    boolean actorFromIdentity();
 
     /** Ask for verdicts on every gated action but run them all. */
     @WithDefault("false")
