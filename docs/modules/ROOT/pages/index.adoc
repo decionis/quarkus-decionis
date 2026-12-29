@@ -42,13 +42,34 @@ agent it is waiting for a person.
 @ApplicationScoped
 public class LoanDesk {
     @DecionisGate(action = "disburse_loan")
-    public Disbursement disburse(LoanRequest request) {
+    public Disbursement disburse(@DecionisArgument("loan_id") String loanId,
+            @DecionisArgument("amount") BigDecimal amount, String note) {
         // Runs only within the authority your policy gives the agent.
     }
 }
 ----
 
 Set `onBlock = DecionisBlockMode.RETURN_NULL` to return `null` instead of throwing.
+
+=== What the policy sees
+
+Only arguments marked `@DecionisArgument` are sent, under the name you give. In the example, the
+policy can decide on `loan_id` and `amount`, and `note` never leaves the application. Mark strings,
+numbers and booleans; an object is sent whole, as JSON. A `null` is sent as an explicit null.
+
+The build fails when a name is blank, repeated or reserved (`type`, `org_id`, `orgId`), or when the
+method has no `@DecionisGate`.
+
+=== Who is asking
+
+When the application uses Quarkus Security, the actor is the principal name of the authenticated
+`SecurityIdentity`, with the type `PRINCIPAL`. With no security extension, no active request or an
+anonymous caller, it is `quarkus.decionis.actor-id`, with the type `SERVICE`. That id is always
+sent as `application` in the context. Set `quarkus.decionis.actor-from-identity=false` to keep
+principal names in the application.
+
+The gate adds to Quarkus Security and does not replace it. `@RolesAllowed` and
+`@PermissionsAllowed` run first, and a caller they refuse never reaches the authority.
 
 === Hosted Decionis
 
@@ -84,7 +105,8 @@ single-use grant for the exact intent, claims it once, runs the method and recor
 |`quarkus.decionis.base-url` |`https://api.decionis.com` |The hosted address.
 |`quarkus.decionis.tenant-id` | |The tenant (a UUID), unless the annotation names one.
 |`quarkus.decionis.policy-refs` | |Policy references sent with every gated action.
-|`quarkus.decionis.actor-id` |`quarkus-application` |The actor the actions are recorded under.
+|`quarkus.decionis.actor-id` |`quarkus-application` |This application's id: the actor when there is no authenticated caller.
+|`quarkus.decionis.actor-from-identity` |`true` |Name the authenticated caller as the actor.
 |`quarkus.decionis.shadow-mode` |`false` |Ask on every gated action but run them all.
 |`quarkus.decionis.enforcement-mode` |`enforce` |The enforcement mode sent with each request.
 |`quarkus.decionis.timeout` |`10S` |How long one call to the authority may take.

@@ -18,6 +18,11 @@
       <groupId>io.quarkus</groupId>
       <artifactId>quarkus-arc</artifactId>
     </dependency>
+    <!-- The security API only. SecurityIdentity resolves when the application adds a security extension. -->
+    <dependency>
+      <groupId>io.quarkus.security</groupId>
+      <artifactId>quarkus-security</artifactId>
+    </dependency>
     <dependency>
       <groupId>com.decionis</groupId>
       <artifactId>decionis-java</artifactId>
